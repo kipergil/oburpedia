@@ -1,4 +1,4 @@
-import { ClerkProvider, useAuth } from "@clerk/react";
+import { ClerkProvider, useAuth, useUser } from "@clerk/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   Suspense,
@@ -13,7 +13,7 @@ import {
 import { canonicalUrl } from "@shared/site";
 import { Route, Switch, useLocation, useSearch } from "wouter";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
-import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
+import { initAnalytics, isNewAccount, setSignedIn, track, trackPage } from "@/lib/analytics";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { ProjectsCarousel } from "@/components/projects-carousel";
@@ -142,6 +142,15 @@ function AuthBridge({
     if (seen.current === false && signedIn) track("login");
     seen.current = signedIn;
   }, [isLoaded, isSignedIn]);
+  // ...and a "sign_up" the first time a new member arrives, once per visit.
+  const { user } = useUser();
+  const createdAt = user?.createdAt;
+  const counted = useRef(false);
+  useEffect(() => {
+    if (counted.current || !isNewAccount(createdAt)) return;
+    counted.current = true;
+    track("sign_up");
+  }, [createdAt]);
   const tokenGetter = useCallback(
     () => (isLoaded && isSignedIn ? getToken() : Promise.resolve(null)),
     [getToken, isLoaded, isSignedIn],

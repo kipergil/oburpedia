@@ -238,7 +238,7 @@ Page views are sent on each route change. Events, with their details as event da
 `where`, `item_id`, …, and `signed_in` on all of them): `search`, `filter`, `sort`, `view_pick`, `like`/`unlike`,
 `dislike`/`undislike`, `comment`, `share`, `outbound_click`, `step`, `discover_swipe`, `discover_kind`,
 `view_collection`, `preview_wall`, `preview_wall_click`, `promo_click`, `load_more`, `create_pick`,
-`change_request`, `login`.
+`change_request`, `login`, `sign_up`.
 
 The server's host is in the CSP's `script-src` and `connect-src` (`server/lib/security.ts`).
 
