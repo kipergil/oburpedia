@@ -525,7 +525,14 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
         <div className="mt-4 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
             © <span className="tabular-nums">{new Date().getFullYear()}</span>{" "}
-            Oburpedia · A community project, free for everyone.
+            Oburpedia · A community project, free for everyone.{" "}
+            {/* A static page in client/public, so a plain link rather than a wouter one. */}
+            <a
+              href="/terms.html"
+              className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Terms &amp; privacy
+            </a>
           </p>
           <p>
             Spotted something wrong? Use “Suggest a change” on any item, or the

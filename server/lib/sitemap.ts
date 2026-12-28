@@ -18,6 +18,7 @@ export const STATIC_PATHS = [
   "/how-it-works",
   "/projects",
   "/share-help",
+  "/terms.html",
 ] as const;
 
 /** Signed-in, editing and machine paths: no use in search results. */
