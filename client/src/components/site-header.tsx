@@ -1,6 +1,4 @@
 import { Show, UserButton, useClerk } from "@clerk/react";
-import { GA_ID } from "@/lib/analytics";
-import { OPEN_CONSENT_EVENT } from "@/components/consent-notice";
 import {
   CircleHelp,
   CircleUserRound,
@@ -488,19 +486,6 @@ export function SiteFooter({ children }: { children?: React.ReactNode }) {
               <FooterLink href="/how-it-works#good-to-know">
                 Good to know
               </FooterLink>
-              {GA_ID ? (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      window.dispatchEvent(new Event(OPEN_CONSENT_EVENT))
-                    }
-                    className="rounded-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-70"
-                  >
-                    Cookie settings
-                  </button>
-                </li>
-              ) : null}
             </FooterColumn>
           </div>
         </div>

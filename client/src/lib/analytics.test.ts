@@ -1,14 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  CONSENT_KEY,
-  cleanParams,
-  initAnalytics,
-  listEvent,
-  pagePath,
-  searchTerm,
-  setConsent,
-  track,
-} from "./analytics";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanParams, listEvent, pagePath, searchTerm } from "./analytics";
 
 describe("search terms", () => {
   it("are counted the same however they were typed", () => {
@@ -61,7 +52,7 @@ describe("pagePath", () => {
 });
 
 describe("cleanParams", () => {
-  it("drops empty values and keeps text within GA's limit", () => {
+  it("drops empty values and keeps text within 100 characters", () => {
     expect(
       cleanParams({
         a: "",
@@ -75,80 +66,66 @@ describe("cleanParams", () => {
   });
 });
 
-describe("consent", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    document.head.innerHTML = "";
-    delete window.gtag;
-    window.dataLayer = [];
-  });
-  afterEach(() => vi.restoreAllMocks());
+describe("sending to Umami", () => {
+  const script = () => document.head.querySelector("script");
+  /** Stands in for the loaded script; collects what would be sent. */
+  function loadUmami() {
+    const sent: Record<string, unknown>[] = [];
+    window.umami = {
+      track: (build) => sent.push(build({ website: "w", url: "/raw", referrer: "https://example.com/" })),
+    };
+    script()!.onload!(new Event("load"));
+    return sent;
+  }
 
-  it("starts with storage denied, then records the visitor's choice", () => {
-    initAnalytics("G-TEST");
-    const calls = window.dataLayer!.map((a) =>
-      Array.from(a as ArrayLike<unknown>),
-    );
-    expect(calls[0]).toEqual([
-      "consent",
-      "default",
-      expect.objectContaining({
-        analytics_storage: "denied",
-        ad_storage: "denied",
-      }),
-    ]);
-    expect(
-      document.head.querySelector("script")?.getAttribute("src"),
-    ).toContain("id=G-TEST");
-
-    setConsent("granted");
-    expect(localStorage.getItem(CONSENT_KEY)).toBe("granted");
-    const last = Array.from(window.dataLayer!.at(-1) as ArrayLike<unknown>);
-    expect(last).toEqual([
-      "consent",
-      "update",
-      { analytics_storage: "granted" },
-    ]);
-
-    track("search", { search_term: "simit", empty: "" });
-    expect(Array.from(window.dataLayer!.at(-1) as ArrayLike<unknown>)).toEqual([
-      "event",
-      "search",
-      { search_term: "simit" },
-    ]);
-  });
-});
-
-describe("with Tag Manager", () => {
   beforeEach(() => {
     vi.resetModules();
-    localStorage.clear();
     document.head.innerHTML = "";
-    delete window.gtag;
-    window.dataLayer = [];
+    document.title = "Oburpedia";
+    delete window.umami;
+    window.history.replaceState(null, "", "/");
   });
 
-  it("loads the container after consent, and doesn't carry one event's details into the next", async () => {
+  it("loads nothing outside the live site", async () => {
     const a = await import("./analytics");
-    a.initAnalytics("GTM-TEST");
-    const first = Array.from(window.dataLayer![0] as ArrayLike<unknown>);
-    expect(first.slice(0, 2)).toEqual(["consent", "default"]);
-    expect(document.head.querySelector("script")?.getAttribute("src")).toBe(
-      "https://www.googletagmanager.com/gtm.js?id=GTM-TEST",
-    );
-
-    a.track("search", { search_term: "simit", results: 3 });
+    expect(a.initAnalytics("localhost")).toBe(false);
     a.track("like", { item_id: "p1" });
-    expect(window.dataLayer!.at(-2)).toEqual({
-      event: "search",
-      search_term: "simit",
-      results: 3,
-    });
-    expect(window.dataLayer!.at(-1)).toEqual({
-      event: "like",
-      item_id: "p1",
-      search_term: undefined,
-      results: undefined,
-    });
+    expect(script()).toBeNull();
+  });
+
+  it("loads our own script once, without automatic page views", async () => {
+    const a = await import("./analytics");
+    a.initAnalytics("www.oburpedia.xyz");
+    a.initAnalytics("www.oburpedia.xyz");
+    expect(document.head.querySelectorAll("script")).toHaveLength(1);
+    expect(script()!.src).toBe("https://umami-kips-u25134.vm.elestio.app/script.js");
+    expect(script()!.getAttribute("data-auto-track")).toBe("false");
+    expect(script()!.getAttribute("data-website-id")).toBeTruthy();
+  });
+
+  it("keeps early calls until the script is there, in order", async () => {
+    const a = await import("./analytics");
+    a.initAnalytics("www.oburpedia.xyz");
+    a.setSignedIn(true);
+    a.trackPage("/", "?q=simit&utm_source=whatsapp");
+    a.track("search", { search_term: "simit", empty: "" });
+    const sent = loadUmami();
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({ url: "/?utm_source=whatsapp", referrer: "https://example.com/" });
+    expect(sent[1]).toMatchObject({ name: "search", data: { search_term: "simit", signed_in: true } });
+  });
+
+  it("never sends a member's name, in a page view or an event", async () => {
+    const a = await import("./analytics");
+    a.initAnalytics("www.oburpedia.xyz");
+    const sent = loadUmami();
+    window.history.replaceState(null, "", "/u/freda");
+    document.title = "Freda · Oburpedia";
+    a.trackPage("/u/freda", "");
+    a.track("like", { item_id: "p1" });
+    a.trackPage("/p/1", "");
+    expect(JSON.stringify(sent.slice(0, 2))).not.toMatch(/freda/i);
+    expect(sent[0]).toMatchObject({ url: "/u/:username", title: "Member profile" });
+    expect(sent[2]).toMatchObject({ url: "/p/1", referrer: "/u/:username" });
   });
 });

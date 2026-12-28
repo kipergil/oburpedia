@@ -15,6 +15,8 @@ export function clerkFrontendApiFromKey(publishableKey: string | undefined): str
   }
 }
 
+const UMAMI = "https://umami-kips-u25134.vm.elestio.app";
+
 /**
  * Explicit Content-Security-Policy. Every third-party tag the app loads has its host here:
  * - Clerk: its Frontend API (clerk-js bundle + API), img.clerk.com (avatars), clerk telemetry
@@ -34,9 +36,8 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
     frameAncestors: ["'none'"],
     formAction: ["'self'"],
     // kipergil.github.io: the feedback widget's script (it posts to our own /api/feedback).
-    // googletagmanager.com: Google Tag Manager / gtag.js, loaded only when VITE_GTM_ID or
-    // VITE_GA_MEASUREMENT_ID is set; tagassistant.google.com: GTM's preview (debug) mode.
-    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, "https://kipergil.github.io", "https://www.googletagmanager.com", "https://tagassistant.google.com", ...(opts.dev ? ["'unsafe-inline'"] : [])],
+    // UMAMI: our own analytics server (client/src/lib/analytics.ts).
+    scriptSrc: ["'self'", ...clerk, clerkProtect, turnstile, "https://kipergil.github.io", UMAMI, ...(opts.dev ? ["'unsafe-inline'"] : [])],
     styleSrc: ["'self'", "'unsafe-inline'"],
     imgSrc: ["'self'", "data:", "blob:", "https:"],
     fontSrc: ["'self'", "data:"],
@@ -44,11 +45,7 @@ export function buildCspDirectives(opts: { clerkFrontendApi: string | null; dev:
       "'self'",
       ...clerk,
       "https://clerk-telemetry.com",
-      // Google Analytics hits (the region host varies, e.g. region1.google-analytics.com).
-      "https://*.google-analytics.com",
-      "https://*.analytics.google.com",
-      "https://www.googletagmanager.com",
-      "https://tagassistant.google.com",
+      UMAMI,
       clerkProtect,
       clerkProtectProbes,
       ...(opts.dev ? ["ws:", "wss:"] : []),

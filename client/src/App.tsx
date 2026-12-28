@@ -15,7 +15,6 @@ import { Route, Switch, useLocation, useSearch } from "wouter";
 import { Analytics } from "@vercel/analytics/react";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
 import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
-import { ConsentNotice } from "@/components/consent-notice";
 import { RequireAuth } from "@/components/require-auth";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { ProjectsCarousel } from "@/components/projects-carousel";
@@ -318,7 +317,6 @@ export default function App() {
             </main>
             <FooterWithHomeProjects />
           </div>
-          <ConsentNotice />
           <Analytics />
         </AuthBridge>
       </QueryClientProvider>

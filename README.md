@@ -112,8 +112,6 @@ Every name is listed in `.env.example`. Only `VITE_*` values reach the browser.
 | `DIRECTUS_ADMIN_TOKEN` | CLI / GitHub Action only | Used by `directus/` to apply schema/permissions/flows. Never set on Vercel. |
 | `DIRECTUS_SERVICE_USER_EMAIL` | CLI (optional) | If set, `permissions:apply` ensures a service user with this email, the app role, and `DIRECTUS_SERVICE_TOKEN` as its token |
 | `VITE_CLERK_PUBLISHABLE_KEY` | browser (build time) | Clerk publishable key |
-| `VITE_GTM_ID` | browser (build time) | Optional. Google Tag Manager container (`GTM-…`); see Analytics |
-| `VITE_GA_MEASUREMENT_ID` | browser (build time) | Optional. GA4 Measurement ID (`G-…`) used directly, when there is no container |
 | `CLERK_PUBLISHABLE_KEY` | server | Same key; the server also derives the Clerk host for the CSP from it |
 | `CLERK_SECRET_KEY` | server | Clerk backend key (session verification, JIT profile lookup) |
 | `CLERK_WEBHOOK_SIGNING_SECRET` | server | Svix signing secret of the Clerk webhook endpoint |
@@ -231,31 +229,18 @@ The suite tests rules rather than plumbing: permission resolution, image rules (
 
 ## Analytics
 
-Loaded only when `VITE_GTM_ID` (or `VITE_GA_MEASUREMENT_ID`) is set; the code is `client/src/lib/analytics.ts`.
-A cookie notice asks once; until a visitor allows it, Consent Mode keeps `analytics_storage` denied (no
-cookies, anonymous pings only). "Cookie settings" in the footer reopens it. No names, emails or member ids
-are sent; profile paths are reported as `/u/:username`.
+Our own [Umami](https://umami-kips-u25134.vm.elestio.app) server; the code is `client/src/lib/analytics.ts`. It reports only from
+`www.oburpedia.xyz` and `oburpedia.xyz`, never from localhost or previews. Umami uses no cookies and stores nothing on the
+visitor's device, so there is no cookie notice. No names, emails or member ids are sent; profile paths are
+reported as `/u/:username`, and only `utm_*` tags are kept from a page's query.
 
-With Tag Manager every event is a data layer push, e.g. `{ event: "search", search_term: "simit", results: 12 }`.
-Events: `page_view`, `search`, `filter`, `sort`, `view_pick`, `like`/`unlike`, `dislike`/`undislike`,
-`comment`, `share`, `outbound_click`, `step`, `discover_swipe`, `discover_kind`, `view_collection`,
-`preview_wall`, `preview_wall_click`, `promo_click`, `load_more`, `create_pick`, `change_request`, `login`; the data layer
-variable `signed_in` says whether the visitor is signed in. In the container:
+Page views are sent on each route change. Events, with their details as event data (`search_term`, `results`,
+`where`, `item_id`, …, and `signed_in` on all of them): `search`, `filter`, `sort`, `view_pick`, `like`/`unlike`,
+`dislike`/`undislike`, `comment`, `share`, `outbound_click`, `step`, `discover_swipe`, `discover_kind`,
+`view_collection`, `preview_wall`, `preview_wall_click`, `promo_click`, `load_more`, `create_pick`,
+`change_request`, `login`.
 
-1. **Google tag** with the GA4 Measurement ID (`G-7LL3LYPPGT`), trigger *Initialization – All Pages*. It
-   counts page views itself (GA4 enhanced measurement follows the app's route changes), so the app's own
-   `page_view` push is left out of the event tag below; it is there for containers that want to use it instead.
-2. **GA4 Event tag**: Event Name `{{Event}}`, trigger a *Custom Event* with regex
-   `^(search|filter|sort|view_pick|un?like|un?dislike|comment|share|outbound_click|step|discover_swipe|discover_kind|view_collection|preview_wall|preview_wall_click|promo_click|load_more|create_pick|change_request|login)$`,
-   and event parameters from *Data Layer Variables* of the same names (`search_term`, `results`,
-   `no_results`, `where`, `filters`, `flags`, `sort`, `item_id`, `item_name`, `kind`, `tag`, `link`, `host`,
-   `direction`, `input`, `collection`, `action`, `type`, `method`, `hidden`, `noun`, `signed_in`).
-3. In GA4, register those parameters as custom dimensions (`results` as a metric).
-
-Steps 2's variables, trigger and tag are in `docs/analytics/gtm-oburpedia-events.json`: in Tag Manager,
-Admin → Import Container → that file → the existing workspace → **Merge** (rename conflicts), then Submit → Publish. Step 3
-is `docs/analytics/ga4-setup.gs`: a Google Apps Script (instructions at its top) that registers the custom
-dimensions and metrics and sets data retention to 14 months; it only adds what's missing.
+The server's host is in the CSP's `script-src` and `connect-src` (`server/lib/security.ts`).
 
 ## Collections (Seçkiler)
 
