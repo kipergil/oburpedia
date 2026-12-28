@@ -164,3 +164,10 @@ export function listEvent(
     params,
   };
 }
+
+/** True just after an account was made: the first time the site sees its new member, not on a refresh. */
+export function isNewAccount(createdAt: Date | number | null | undefined, now = Date.now()): boolean {
+  if (!createdAt) return false;
+  const [nav] = (performance.getEntriesByType?.("navigation") ?? []) as PerformanceNavigationTiming[];
+  return now - Number(createdAt) < 2 * 60 * 1000 && nav?.type !== "reload";
+}
