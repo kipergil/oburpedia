@@ -200,7 +200,7 @@ Track these before Phase 1 ships, so there's a baseline:
 - **Items opened per visit:** shows how well exploring works.
 - **Shared on the site versus imported:** shows whether members contribute directly.
 
-Today none of these are tracked. A small event log, or Vercel Web Analytics custom events, should come first.
+Today none of these are tracked. A small event log, or Umami custom events, should come first.
 
 ## Questions for review
 
