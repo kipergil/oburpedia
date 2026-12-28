@@ -12,7 +12,6 @@ import {
 } from "react";
 import { canonicalUrl } from "@shared/site";
 import { Route, Switch, useLocation, useSearch } from "wouter";
-import { Analytics } from "@vercel/analytics/react";
 import { arrive, scrollToWhenReady } from "@/lib/nav-memory";
 import { initAnalytics, setSignedIn, track, trackPage } from "@/lib/analytics";
 import { RequireAuth } from "@/components/require-auth";
@@ -317,7 +316,6 @@ export default function App() {
             </main>
             <FooterWithHomeProjects />
           </div>
-          <Analytics />
         </AuthBridge>
       </QueryClientProvider>
     </ClerkProvider>
